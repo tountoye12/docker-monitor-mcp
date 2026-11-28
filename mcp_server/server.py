@@ -3,7 +3,7 @@ from mcp.server.fastmcp import FastMCP
 from mcp_server.tools import register_tools
 from config.settings import MCP_HOST, MCP_PORT, LOG_LEVEL
 from mcp_server.resources import register_resources
-from mcp_client.prompt_handler import register_prompts
+from mcp_server.prompts import register_prompts
 
 logging.basicConfig(level=LOG_LEVEL)
 logger = logging.getLogger(__name__)
