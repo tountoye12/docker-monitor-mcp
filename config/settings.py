@@ -26,6 +26,21 @@ DOCKER_API_TIMEOUT = int(
     os.getenv("DOCKER_API_TIMEOUT", "10")
 )
 
+
+# Database retention configuration
+
+MONITORING_REPORT_RETENTION_DAYS = int(
+    os.getenv("MONITORING_REPORT_RETENTION_DAYS", "30")
+)
+
+INCIDENT_HISTORY_RETENTION_DAYS = int(
+    os.getenv("INCIDENT_HISTORY_RETENTION_DAYS", "90")
+)
+
+DATABASE_CLEANUP_INTERVAL = int(
+    os.getenv("DATABASE_CLEANUP_INTERVAL", "86400")
+)
+
 def validate_docker_config() -> None:
     """
     Validate Docker API configuration.
@@ -34,4 +49,24 @@ def validate_docker_config() -> None:
     if DOCKER_API_TIMEOUT <= 0:
         raise ValueError(
             "DOCKER_API_TIMEOUT must be positive."
+        )
+
+def validate_retention_config() -> None:
+    """
+    Validate database retention configuration.
+    """
+
+    if MONITORING_REPORT_RETENTION_DAYS <= 0:
+        raise ValueError(
+            "Monitoring report retention must be positive."
+        )
+
+    if INCIDENT_HISTORY_RETENTION_DAYS <= 0:
+        raise ValueError(
+            "Incident history retention must be positive."
+        )
+
+    if DATABASE_CLEANUP_INTERVAL <= 0:
+        raise ValueError(
+            "Database cleanup interval must be positive."
         )

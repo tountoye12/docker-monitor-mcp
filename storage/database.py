@@ -5,6 +5,14 @@ from config.settings import DATABASE_PATH
 from contextlib import closing
 import json
 
+from datetime import datetime, timezone, timedelta
+
+from config.settings import (
+    MONITORING_REPORT_RETENTION_DAYS,
+    INCIDENT_HISTORY_RETENTION_DAYS,
+    validate_retention_config
+)
+
 
 logger = logging.getLogger(__name__)
 
@@ -343,3 +351,63 @@ def save_monitoring_cycle(
                 )
 
         return report_id
+
+
+def cleanup_expired_records() -> dict:
+    """
+    Remove expired monitoring reports and incident history.
+    """
+
+    validate_retention_config()
+
+    now = datetime.now(timezone.utc)
+
+    report_cutoff = (
+        now - timedelta(
+            days=MONITORING_REPORT_RETENTION_DAYS
+        )
+    ).isoformat()
+
+    incident_cutoff = (
+        now - timedelta(
+            days=INCIDENT_HISTORY_RETENTION_DAYS
+        )
+    ).isoformat()
+
+    with closing(get_connection()) as connection:
+
+        with connection:
+
+            report_cursor = connection.execute(
+                """
+                DELETE FROM monitoring_reports
+                WHERE completed_at < ?
+                """,
+                (report_cutoff,)
+            )
+
+            incident_cursor = connection.execute(
+                """
+                DELETE FROM incident_history
+                WHERE timestamp < ?
+                AND incident_id NOT IN (
+                    SELECT incident_id
+                    FROM active_incidents
+                )
+                """,
+                (incident_cutoff,)
+            )
+
+            deleted_reports = report_cursor.rowcount
+
+            deleted_incidents = incident_cursor.rowcount
+
+    result = {
+        "deleted_reports": deleted_reports,
+        "deleted_incident_events": deleted_incidents,
+        "cleanup_at": now.isoformat()
+    }
+
+    logger.info("Database cleanup completed: %s", result)
+
+    return result
