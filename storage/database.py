@@ -71,6 +71,16 @@ def initialize_database() -> None:
                     timestamp TEXT NOT NULL,
                     incident_data TEXT NOT NULL
                 );
+
+                CREATE INDEX IF NOT EXISTS idx_reports_completed_at
+                    ON monitoring_reports(completed_at);
+
+                CREATE INDEX IF NOT EXISTS idx_incident_history_timestamp
+                    ON incident_history(timestamp);
+
+                CREATE INDEX IF NOT EXISTS idx_incident_history_incident_id
+                    ON incident_history(incident_id);
+
             """)
 
     logger.info("Monitoring database initialized.")

@@ -17,6 +17,13 @@ from storage.database import (
     save_monitoring_cycle,
 )
 
+from config.settings import (
+    DATABASE_CLEANUP_INTERVAL,
+    validate_retention_config
+)
+
+from storage.database import cleanup_expired_records
+
 
 logger = logging.getLogger(__name__)
 
@@ -38,6 +45,14 @@ class MonitoringScheduler:
         self.configure_notifications()
 
         self.restore_incidents()
+
+
+        validate_retention_config()
+
+        self.cleanup_interval = DATABASE_CLEANUP_INTERVAL
+
+        self.last_cleanup = time.monotonic()
+
 
         logger.info(
             "Monitoring scheduler initialized."
@@ -68,6 +83,7 @@ class MonitoringScheduler:
 
                     # Deliver notifications
                     self.send_notifications(events)
+                    self.run_database_cleanup()
 
                     logger.info(
                         "Monitoring summary: %s",
@@ -221,6 +237,35 @@ class MonitoringScheduler:
 
         else:
             logger.info("Email notifications disabled.")
+
+    def run_database_cleanup(self) -> None:
+        """
+        Execute database cleanup when the configured
+        interval has elapsed.
+        """
+
+        current_time = time.monotonic()
+
+        elapsed = current_time - self.last_cleanup
+
+        if elapsed < self.cleanup_interval:
+            return
+
+        try:
+            result = cleanup_expired_records()
+
+            logger.info(
+                "Scheduled database cleanup: %s",
+                result
+            )
+
+        except Exception:
+            logger.exception(
+                "Scheduled database cleanup failed."
+            )
+
+        finally:
+            self.last_cleanup = time.monotonic()
 
 
 def main() -> None:
