@@ -2,6 +2,7 @@ import asyncio
 
 from mcp import ClientSession
 from mcp.client.streamable_http import streamablehttp_client
+from mcp_client.prompt_handler import handle_prompts
 
 from config.settings import MCP_SERVER_URL
 from mcp_client.tool_handler import handle_tools
@@ -18,6 +19,7 @@ def display_menu() -> None:
     print("2. List static resources")
     print("3. List resource templates")
     print("4. Read a resource")
+    print("5. List and retrieve prompts")
     print("0. Exit")
     print("================================")
 
@@ -35,6 +37,7 @@ async def main():
                 "2": list_resources,
                 "3": list_resource_templates,
                 "4": read_resource,
+                "5": handle_prompts,
             }
 
             while True:
