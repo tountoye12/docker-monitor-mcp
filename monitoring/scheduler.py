@@ -14,9 +14,7 @@ from notifications.providers.email import EmailProvider
 from storage.database import (
     initialize_database,
     get_active_incidents,
-    save_monitoring_report,
-    save_active_incidents,
-    save_incident_history,
+    save_monitoiring_cycle,
 )
 
 
@@ -163,23 +161,22 @@ class MonitoringScheduler:
 
     def persist_monitoring_data(self, report: dict) -> None:
         """
-        Persist monitoring reports and incident data.
+        Persist monitoring data using an atomic transaction.
         """
 
-        save_monitoring_report(report)
-
-        save_active_incidents(
-            self.incident_manager.active_incidents
-        )
-
-        save_incident_history(
+        report_id = save_monitoring_cycle(
+            report,
+            self.incident_manager.active_incidents,
             self.incident_manager.incident_history
         )
 
-        # Clear historical events after successful storage
+        # Clear history only after successful persistence
         self.incident_manager.incident_history.clear()
 
-        logger.info("Monitoring data persisted successfully.")
+        logger.info(
+            "Monitoring cycle persisted successfully. Report ID: %s",
+            report_id
+        )
 
     def send_notifications(self, events: list[dict]) -> None:
         """

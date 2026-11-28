@@ -256,3 +256,90 @@ def get_incident_history(limit: int = 50) -> list[dict]:
         ]
 
         return history
+
+
+def save_monitoring_cycle(
+    report: dict,
+    active_incidents: dict,
+    incident_events: list[dict]
+) -> int:
+    """
+    Persist an entire monitoring cycle atomically.
+    """
+
+    with closing(get_connection()) as connection:
+
+        with connection:
+
+            # Save monitoring report
+            cursor = connection.execute(
+                """
+                INSERT INTO monitoring_reports (
+                    started_at,
+                    completed_at,
+                    duration_seconds,
+                    report_data
+                )
+                VALUES (?, ?, ?, ?)
+                """,
+                (
+                    report["started_at"],
+                    report["completed_at"],
+                    report["duration_seconds"],
+                    json.dumps(report)
+                )
+            )
+
+            report_id = cursor.lastrowid
+
+            # Replace active incidents
+            connection.execute(
+                "DELETE FROM active_incidents"
+            )
+
+            for incident in active_incidents.values():
+
+                connection.execute(
+                    """
+                    INSERT INTO active_incidents (
+                        incident_id,
+                        container_id,
+                        container_name,
+                        metric,
+                        severity,
+                        incident_data
+                    )
+                    VALUES (?, ?, ?, ?, ?, ?)
+                    """,
+                    (
+                        incident["incident_id"],
+                        incident["container_id"],
+                        incident["container_name"],
+                        incident["metric"],
+                        incident["severity"],
+                        json.dumps(incident)
+                    )
+                )
+
+            # Save incident lifecycle events
+            for event in incident_events:
+
+                connection.execute(
+                    """
+                    INSERT INTO incident_history (
+                        incident_id,
+                        event,
+                        timestamp,
+                        incident_data
+                    )
+                    VALUES (?, ?, ?, ?)
+                    """,
+                    (
+                        event["incident_id"],
+                        event["event"],
+                        event["updated_at"],
+                        json.dumps(event)
+                    )
+                )
+
+        return report_id
