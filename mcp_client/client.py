@@ -4,61 +4,63 @@ from mcp import ClientSession
 from mcp.client.streamable_http import streamablehttp_client
 
 from config.settings import MCP_SERVER_URL
-from mcp_client.arguments import collect_arguments
+from mcp_client.tool_handler import handle_tools
+from mcp_client.resource_handler import (
+    list_resources,
+    list_resource_templates,
+    read_resource,
+)
+
+
+def display_menu() -> None:
+    print("\n========== MCP CLIENT ==========")
+    print("1. List and execute tools")
+    print("2. List static resources")
+    print("3. List resource templates")
+    print("4. Read a resource")
+    print("0. Exit")
+    print("================================")
 
 
 async def main():
     async with streamablehttp_client(MCP_SERVER_URL) as (read, write, _):
         async with ClientSession(read, write) as session:
+
             await session.initialize()
-
-            tools = await session.list_tools()
-
-            available_tools = {
-                tool.name: tool
-                for tool in tools.tools
-            }
 
             print("\nConnected to MCP server.")
 
+            handlers = {
+                "1": handle_tools,
+                "2": list_resources,
+                "3": list_resource_templates,
+                "4": read_resource,
+            }
+
             while True:
 
-                print("\nAvailable MCP tools:")
+                display_menu()
 
-                for tool in available_tools.values():
-                    print(f"- {tool.name}")
+                choice = input("\nSelect an option: ").strip()
 
-                print("\nType 'exit' to close the session.")
-
-                tool_name = input(
-                    "\nEnter tool name: "
-                ).strip()
-
-                if tool_name.lower() == "exit":
+                if choice == "0":
                     print("Closing MCP session.")
                     break
 
-                selected_tool = available_tools.get(tool_name)
+                handler = handlers.get(choice)
 
-                if selected_tool is None:
-                    print("Unknown tool.")
+                if handler is None:
+                    print("Invalid option.")
                     continue
 
                 try:
-                    arguments = collect_arguments(
-                        selected_tool.inputSchema
-                    )
+                    await handler(session)
 
-                    result = await session.call_tool(
-                        tool_name,
-                        arguments=arguments
-                    )
-
-                    print("\nTool execution result:")
-                    print(result.model_dump_json(indent=2))
+                except (KeyboardInterrupt, EOFError):
+                    raise
 
                 except Exception as error:
-                    print(f"Tool execution failed: {error}")
+                    print(f"Operation failed: {error}")
 
 
 if __name__ == "__main__":

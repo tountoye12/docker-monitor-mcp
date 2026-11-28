@@ -9,7 +9,9 @@ def register_resources(mcp):
     Register infrastructure monitoring MCP resources.
     """
 
-    @mcp.resource("monitoring://summary")
+    @mcp.resource("monitoring://summary"
+                  , mime_type="application/json"
+                  )
     def monitoring_summary() -> str:
         """
         Latest infrastructure monitoring summary.
