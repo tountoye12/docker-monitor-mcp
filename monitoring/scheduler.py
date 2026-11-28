@@ -5,6 +5,9 @@ from config.thresholds import MONITORING_INTERVAL
 from monitoring.engine import MonitoringEngine
 from incidents.manager import IncidentManager
 
+from notifications.manager import NotificationManager
+from notifications.providers.console import ConsoleProvider
+
 from storage.database import (
     initialize_database,
     get_active_incidents,
@@ -29,6 +32,13 @@ class MonitoringScheduler:
         self.incident_manager = IncidentManager()
         self.interval = MONITORING_INTERVAL
 
+        # Initialize notification system
+        self.notification_manager = NotificationManager()
+
+        self.notification_manager.register_provider(
+            ConsoleProvider()
+        )
+
         self.restore_incidents()
 
         logger.info(
@@ -39,6 +49,7 @@ class MonitoringScheduler:
         """
         Start continuous infrastructure monitoring.
         """
+
         logger.info(
             "Starting monitoring every %s seconds.",
             self.interval
@@ -52,8 +63,14 @@ class MonitoringScheduler:
                     # Process infrastructure incidents
                     self.process_monitoring_report(report)
 
+                    # Preserve new incident events
+                    events = self.incident_manager.incident_history.copy()
+
                     # Persist monitoring data to SQLite
                     self.persist_monitoring_data(report)
+
+                    # Deliver notifications
+                    self.send_notifications(events)
 
                     logger.info(
                         "Monitoring summary: %s",
@@ -142,6 +159,20 @@ class MonitoringScheduler:
         self.incident_manager.incident_history.clear()
 
         logger.info("Monitoring data persisted successfully.")
+
+    def send_notifications(self, events: list[dict]) -> None:
+        """
+        Deliver notifications for new incident lifecycle events.
+        """
+
+        for event in events:
+
+            results = self.notification_manager.notify(event)
+
+            logger.info(
+                "Notification delivery results: %s",
+                results
+            )
 
 
 def main() -> None:
