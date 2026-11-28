@@ -14,7 +14,7 @@ from notifications.providers.email import EmailProvider
 from storage.database import (
     initialize_database,
     get_active_incidents,
-    save_monitoiring_cycle,
+    save_monitoring_cycle,
 )
 
 
