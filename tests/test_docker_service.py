@@ -24,9 +24,9 @@ class TestDockerService(unittest.TestCase):
 
         self.assertIsInstance(result, str)
 
-        self.assertRegex(
-            result.lower(),
-            r"timeout|timed out"
+        self.assertEqual(
+            result,
+            "Network error occurred while retrieving container logs."
         )
 
         container.logs.assert_called_once()
