@@ -8,6 +8,9 @@ from incidents.manager import IncidentManager
 from notifications.manager import NotificationManager
 from notifications.providers.console import ConsoleProvider
 
+from config import notifications as notification_settings
+from notifications.providers.email import EmailProvider
+
 from storage.database import (
     initialize_database,
     get_active_incidents,
@@ -32,19 +35,15 @@ class MonitoringScheduler:
         self.incident_manager = IncidentManager()
         self.interval = MONITORING_INTERVAL
 
-        # Initialize notification system
         self.notification_manager = NotificationManager()
 
-        self.notification_manager.register_provider(
-            ConsoleProvider()
-        )
+        self.configure_notifications()
 
         self.restore_incidents()
 
         logger.info(
             "Monitoring scheduler initialized."
         )
-
     def start(self) -> None:
         """
         Start continuous infrastructure monitoring.
@@ -173,6 +172,36 @@ class MonitoringScheduler:
                 "Notification delivery results: %s",
                 results
             )
+
+
+    def configure_notifications(self) -> None:
+        """
+        Configure and register notification providers.
+        """
+
+        self.notification_manager.register_provider(
+            ConsoleProvider()
+        )
+
+        if notification_settings.EMAIL_ENABLED:
+
+            try:
+                notification_settings.validate_email_config()
+
+                self.notification_manager.register_provider(
+                    EmailProvider()
+                )
+
+                logger.info("Email notifications enabled.")
+
+            except ValueError as error:
+                logger.error(
+                    "Email notifications disabled: %s",
+                    error
+                )
+
+        else:
+            logger.info("Email notifications disabled.")
 
 
 def main() -> None:
