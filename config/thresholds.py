@@ -24,6 +24,15 @@ MONITORING_STALE_AFTER = int(
     os.getenv("MONITORING_STALE_AFTER", "180")
 )
 
+# Consecutive monitoring collection failures
+COLLECTION_FAILURE_WARNING = int(
+    os.getenv("COLLECTION_FAILURE_WARNING", "2")
+)
+
+COLLECTION_FAILURE_CRITICAL = int(
+    os.getenv("COLLECTION_FAILURE_CRITICAL", "5")
+)
+
 def validate_thresholds() -> None:
     """
     Validate monitoring threshold configuration.
@@ -47,4 +56,12 @@ def validate_thresholds() -> None:
     if MONITORING_STALE_AFTER <= 0:
         raise ValueError(
             "MONITORING_STALE_AFTER must be positive."
+        )
+
+    if not (
+        0 < COLLECTION_FAILURE_WARNING
+        < COLLECTION_FAILURE_CRITICAL
+    ):
+        raise ValueError(
+            "Invalid collection failure thresholds."
         )

@@ -122,6 +122,28 @@ class MonitoringScheduler:
                     data.get(severity_key, "unknown"),
                     data.get(value_key)
                 )
+                        # Process monitoring collection failures
+            collection = container.get("collection", {})
+
+            for collection_type, result in collection.items():
+
+                severity = result["collection_severity"]
+
+                # A failed collection below the alert threshold
+                # must not resolve an existing incident.
+                if (
+                    not result["collection_success"]
+                    and severity == "normal"
+                ):
+                    severity = "unknown"
+
+                self.incident_manager.process_incident(
+                    container_id,
+                    container_name,
+                    f"collection_{collection_type}",
+                    severity,
+                    result["failure_count"]
+                )
 
     def restore_incidents(self) -> None:
         """

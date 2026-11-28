@@ -106,7 +106,12 @@ def register_resources(mcp):
             "monitoring": {
                 "interval_seconds": thresholds.MONITORING_INTERVAL,
                 "stale_after_seconds": thresholds.MONITORING_STALE_AFTER
-            }
+            },
+            "collection_failures": {
+                "warning": thresholds.COLLECTION_FAILURE_WARNING,
+                "critical": thresholds.COLLECTION_FAILURE_CRITICAL,
+                "unit": "consecutive_failures"
+            },
         }
 
         return json.dumps(policies, indent=2)

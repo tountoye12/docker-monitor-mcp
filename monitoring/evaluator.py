@@ -9,6 +9,11 @@ ERROR_WARNING,
 ERROR_CRITICAL,
 )
 
+from config.thresholds import (
+    COLLECTION_FAILURE_WARNING,
+    COLLECTION_FAILURE_CRITICAL
+)
+
 def evaluate_threshold(
     value: float,
     warning: float,
@@ -86,3 +91,17 @@ def evaluate_health(health: str) -> str:
         return "not_applicable"
 
     return "unknown"
+
+
+def evaluate_collection_failures(
+    failure_count: int
+) -> str:
+    """
+    Evaluate consecutive monitoring collection failures.
+    """
+
+    return evaluate_threshold(
+        failure_count,
+        COLLECTION_FAILURE_WARNING,
+        COLLECTION_FAILURE_CRITICAL
+    )

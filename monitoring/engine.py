@@ -12,8 +12,11 @@ from monitoring.evaluator import (
     evaluate_health,
 )
 
+
 from collections import Counter
 from datetime import datetime, timezone
+
+from monitoring.evaluator import evaluate_collection_failures
 
 logger = logging.getLogger(__name__)
 
@@ -27,7 +30,7 @@ class MonitoringEngine:
 
         self.previous_restart_counts = {}
         self.previous_errors = {}
-
+        self.collection_failures: dict[str, int] = {}
 
         logger.info("Monitoring engine initialized.")
 
@@ -219,77 +222,112 @@ class MonitoringEngine:
 
 
     def monitor_container(self, container: dict) -> dict:
-        """
-        Collect and evaluate monitoring data for a container.
-        """
+
         container_id = container["id"]
         container_name = container["name"]
 
         # Collect and evaluate health
         health_data = self.collect_health(container_name)
 
-        health_result = self.evaluate_container_health(
-            container_id, health_data
+        health = self.evaluate_container_health(
+            container_id,
+            health_data
         )
 
-        # Initialize monitoring results
-        stats_result = {"status": "skipped"}
-        error_result = {"status": "skipped"}
+        # Track health collection failures
+        collection = {
+            "health": self.track_collection_failure(
+                container_id,
+                "health",
+                "error" not in health_data
+            )
+        }
 
-        # Collect live statistics only for running containers
-        if health_result.get("status") == "running":
+        resources = {"status": "skipped"}
+        logs = {"status": "skipped"}
+
+        # Collect statistics and logs for running containers
+        if health.get("status") == "running":
+
             stats_data = self.collect_stats(container_name)
 
-            stats_result = self.evaluate_container_stats(
+            resources = self.evaluate_container_stats(
                 stats_data
+            )
+
+            collection["stats"] = self.track_collection_failure(
+                container_id,
+                "stats",
+                "error" not in stats_data
             )
 
             error_data = self.collect_errors(container_name)
 
-            error_result = self.evaluate_container_errors(
-                container_id, error_data
+            logs = self.evaluate_container_errors(
+                container_id,
+                error_data
+            )
+
+            collection["logs"] = self.track_collection_failure(
+                container_id,
+                "logs",
+                "error" not in error_data
             )
 
         container_result = {
-
-        "id": container_id,
-        "name": container_name,
-        "health": health_result,
-        "resources": stats_result,
-        "logs": error_result,
-
+            "id": container_id,
+            "name": container_name,
+            "health": health,
+            "resources": resources,
+            "logs": logs,
+            "collection": collection
         }
 
         container_result["overall_severity"] = (
-
-        self.calculate_overall_severity(container_result)
-
+            self.calculate_overall_severity(container_result)
         )
 
         return container_result
 
 
     def calculate_overall_severity(
-        self, container_result: dict
+        self,
+        container_result: dict
     ) -> str:
-        """
-        Determine the overall severity of a monitored container.
-        """
 
         severities = []
 
-        for section in ["health", "resources", "logs"]:
-            section_data = container_result.get(section, {})
+        # Evaluate infrastructure metrics
+        for section in ("health", "resources", "logs"):
 
-            if "error" in section_data:
+            data = container_result.get(section, {})
+
+            if "error" in data:
                 severities.append("unknown")
                 continue
 
-            for key, value in section_data.items():
+            for key, value in data.items():
+
                 if key.endswith("_severity"):
+
                     if value != "not_applicable":
                         severities.append(value)
 
+        # Evaluate monitoring collection failures
+        collection = container_result.get("collection", {})
+
+        for result in collection.values():
+
+            if not result["collection_success"]:
+
+                severity = result["collection_severity"]
+
+                if severity == "normal":
+                    severities.append("unknown")
+                else:
+                    severities.append(severity)
+
+        # Determine highest severity
         if "critical" in severities:
             return "critical"
 
@@ -381,4 +419,39 @@ class MonitoringEngine:
             "duration_seconds": round(duration, 2),
             "summary": summary,
             "containers": results,
+        }
+
+    def track_collection_failure(
+        self,
+        container_id: str,
+        collection_type: str,
+        success: bool
+    ) -> dict:
+        """
+        Track consecutive collection failures for each
+        container and collection type.
+        """
+
+        key = f"{container_id}:{collection_type}"
+
+        if success:
+            self.collection_failures.pop(key, None)
+            failure_count = 0
+
+        else:
+            failure_count = (
+                self.collection_failures.get(key, 0) + 1
+            )
+
+            self.collection_failures[key] = failure_count
+
+        severity = evaluate_collection_failures(
+            failure_count
+        )
+
+        return {
+            "collection_type": collection_type,
+            "collection_success": success,
+            "failure_count": failure_count,
+            "collection_severity": severity
         }
