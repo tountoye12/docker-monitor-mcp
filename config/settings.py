@@ -21,3 +21,17 @@ DATABASE_PATH = Path(
 )
 
 
+# Docker API configuration
+DOCKER_API_TIMEOUT = int(
+    os.getenv("DOCKER_API_TIMEOUT", "10")
+)
+
+def validate_docker_config() -> None:
+    """
+    Validate Docker API configuration.
+    """
+
+    if DOCKER_API_TIMEOUT <= 0:
+        raise ValueError(
+            "DOCKER_API_TIMEOUT must be positive."
+        )

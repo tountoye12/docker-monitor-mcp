@@ -5,12 +5,19 @@ from security.sanitizer import sanitize_logs
 from requests.exceptions import Timeout, ConnectionError
 from utils.log_normalizer import normalize_logs
 from utils.log_analyzer import classify_log
+from config.settings import (
+    DOCKER_API_TIMEOUT,
+    validate_docker_config
+    )
 
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
-client = docker.from_env()
+validate_docker_config()
+client = docker.from_env(
+        timeout=DOCKER_API_TIMEOUT
+)
 
 def list_containers(include_stopped: bool = True) -> list[dict]:
     """
