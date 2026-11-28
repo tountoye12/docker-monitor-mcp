@@ -4,6 +4,8 @@ from unittest.mock import patch
 
 from notifications.providers.email import EmailProvider
 
+import smtplib
+
 
 class TestEmailProvider(unittest.TestCase):
 
@@ -66,6 +68,48 @@ class TestEmailProvider(unittest.TestCase):
             "test123:cpu",
             message.get_content()
         )
+
+    @patch("notifications.providers.email.smtplib.SMTP")
+    @patch("notifications.providers.email.settings")
+    def test_email_delivery_failure(self, settings, mock_smtp):
+
+        settings.EMAIL_ENABLED = True
+        settings.SMTP_HOST = "smtp.example.com"
+        settings.SMTP_PORT = 587
+        settings.SMTP_TIMEOUT = 10
+        settings.SMTP_USE_TLS = True
+        settings.SMTP_USERNAME = "test-user"
+        settings.SMTP_PASSWORD = "fake-password"
+        settings.EMAIL_FROM = "monitor@example.com"
+        settings.EMAIL_TO = ["admin@example.com"]
+
+        # Simulate SMTP connection failure
+        mock_smtp.side_effect = smtplib.SMTPConnectError(
+            421,
+            "Service unavailable"
+        )
+
+        event = {
+            "incident_id": "test123:cpu",
+            "event": "opened",
+            "container_name": "test-container",
+            "metric": "cpu",
+            "severity": "critical",
+            "value": 98,
+            "updated_at": "2026-11-28T12:00:00+00:00"
+        }
+
+        provider = EmailProvider()
+
+        with self.assertLogs(
+            "notifications.providers.email",
+            level="ERROR"
+        ):
+            result = provider.send(event)
+
+        self.assertFalse(result)
+
+        mock_smtp.assert_called_once()
 
 
 if __name__ == "__main__":
