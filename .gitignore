@@ -12,3 +12,21 @@ __pycache__/
 # VS Code
 .vscode/
 /data/
+# Environment secrets
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+
+# Runtime data
+/data/
+*.db
+*.db-wal
+*.db-shm
+
+# Logs
+*.log
