@@ -30,3 +30,5 @@ __pycache__/
 
 # Logs
 *.log
+
+!.env.notifications.example
