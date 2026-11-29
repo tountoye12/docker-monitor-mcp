@@ -1,0 +1,50 @@
+# Git
+.git/
+.gitignore
+
+# Python virtual environment
+.venv/
+venv/
+
+# Python cache
+**/__pycache__/
+**/*.pyc
+**/*.pyo
+**/*.pyd
+
+# Environment configuration and secrets
+.env
+.env.*
+!.env.example
+
+# Runtime data
+data/
+**/*.db
+**/*.db-wal
+**/*.db-shm
+
+# Logs
+**/*.log
+
+# IDE configuration
+.vscode/
+.idea/
+
+# Testing
+tests/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Documentation
+README.md
+docs/
+
+# Build artifacts
+dist/
+build/
+**/*.egg-info/
+
+# Operating system files
+.DS_Store
+Thumbs.db
