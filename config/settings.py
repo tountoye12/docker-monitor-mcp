@@ -23,7 +23,7 @@ DATABASE_PATH = Path(
 
 # Docker API configuration
 DOCKER_API_TIMEOUT = int(
-    os.getenv("DOCKER_API_TIMEOUT", "10")
+    os.getenv("DOCKER_API_TIMEOUT", "60")
 )
 
 
